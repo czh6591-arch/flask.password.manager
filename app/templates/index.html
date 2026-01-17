@@ -67,7 +67,11 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        Are you sure you want to delete this password?
+        <p>Are you sure you want to delete this password?</p>
+        <div class="form-group">
+          <label for="current_password_{{ password.id }}">Enter current password to confirm:</label>
+          <input type="password" class="form-control" id="current_password_{{ password.id }}" name="current_password" required>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -80,5 +84,7 @@
   </div>
 </div>
 {% endfor %}
+
+
 
 {% endblock %}
