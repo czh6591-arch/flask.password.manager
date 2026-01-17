@@ -37,12 +37,12 @@
               <a href="{{ url_for('edit_password_username', id=password.id) }}" class="dropdown-item" title="Edit Username">
                 <i class="fas fa-user-edit"></i> Edit Username
               </a>
-              <a href="{{ url_for('edit_password', id=password.id) }}" class="dropdown-item" title="Edit Password">
+              <a href="{{ url_for('verify_edit_password', id=password.id) }}" class="dropdown-item" title="Edit Password">
                 <i class="fas fa-key"></i> Edit Password
               </a>
-              <button type="button" class="dropdown-item delete-button" data-bs-toggle="modal" data-bs-target="#confirmDelete{{ password.id }}" title="Delete">
+              <a href="{{ url_for('verify_delete_password', id=password.id) }}" class="dropdown-item" title="Delete">
                 <i class="fas fa-trash"></i> Delete Password
-              </button>
+              </a>
             </div>
           </div>
         </td>
