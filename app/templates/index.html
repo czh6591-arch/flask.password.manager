@@ -67,18 +67,55 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        Are you sure you want to delete this password?
+        <p>Are you sure you want to delete this password?</p>
+        <div class="form-group">
+          <label for="deletePassword{{ password.id }}">Enter current password to confirm:</label>
+          <input type="password" class="form-control" id="deletePassword{{ password.id }}" name="current_password" required>
+          <small class="form-text text-muted" id="deletePasswordError{{ password.id }}" style="color: red; display: none;">Incorrect password</small>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <form method="post" action="{{ url_for('delete_password', id=password.id) }}">
+        <form method="post" action="{{ url_for('delete_password', id=password.id) }}" id="deleteForm{{ password.id }}">
           <input type="hidden" name="confirm" value="yes">
-          <button type="submit" class="btn btn-danger">Delete</button>
+          <input type="hidden" name="current_password" id="deletePasswordInput{{ password.id }}" value="">
+          <button type="button" class="btn btn-danger" onclick="confirmDelete({{ password.id }})">Delete</button>
         </form>
       </div>
     </div>
   </div>
 </div>
 {% endfor %}
+
+<script>
+function confirmDelete(passwordId) {
+  const inputEl = document.getElementById('deletePassword' + passwordId);
+  const errorEl = document.getElementById('deletePasswordError' + passwordId);
+  const password = inputEl.value;
+  
+  if (!password) {
+    errorEl.textContent = 'Please enter your password';
+    errorEl.style.display = 'block';
+    return;
+  }
+  
+  fetch('{{ url_for("verify_password") }}', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'password_id=' + passwordId + '&current_password=' + encodeURIComponent(password)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.valid) {
+      document.getElementById('deletePasswordInput' + passwordId).value = password;
+      document.getElementById('deleteForm' + passwordId).submit();
+    } else {
+      errorEl.textContent = 'Incorrect password';
+      errorEl.style.display = 'block';
+      inputEl.value = '';
+    }
+  });
+}
+</script>
 
 {% endblock %}
