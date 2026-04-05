@@ -5,7 +5,7 @@ from app import db
 class Password(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(255), nullable=False)
-    username = db.Column(db.String(255), nullable=False)
+    user_name = db.Column(db.String(255), nullable=False)
     encrypted_password = db.Column(db.String(255), nullable=False)
 
     def __init__(self, name, username, encrypted_password):
