@@ -1,15 +1,12 @@
+# This code is setting up a Flask application with SQLAlchemy and cryptography libraries.
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from cryptography.fernet import Fernet
+from app.config import Config
 
 app = Flask(__name__)
-app.config.from_pyfile('config.py')
+app.config.from_object(Config)
 db = SQLAlchemy(app)
-
-secret_key = app.config.get('SECRET_KEY')
-if secret_key:
-    cipher_suite = Fernet(secret_key)
-else:
-    raise ValueError("SECRET_KEY is not configured properly")
+cipher_suite = Fernet(app.config['SECRET_KEY'].encode('utf-8'))
 
 from app import routes
