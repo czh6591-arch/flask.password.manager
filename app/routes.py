@@ -19,7 +19,7 @@ def add_password():
 # This code block is handling the addition of a new password to the database.
     if request.method == 'POST':
         name = request.form['name']
-        username = request.form['username']
+        username = request.form['user_id']
         password = request.form['password']
 
         # The line `encrypted_password = cipher_suite.encrypt(password.encode()).decode()` is encrypting the
