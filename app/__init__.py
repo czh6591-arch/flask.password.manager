@@ -2,20 +2,18 @@
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from cryptography.fernet import Fernet
-import os
 
 app = Flask(__name__)
 app.config.from_pyfile('config.py')
 db = SQLAlchemy(app)
 
-# Validate and initialize cipher suite
-secret_key = app.config.get('SECRET_KEY')
-if not secret_key:
-    raise ValueError("SECRET_KEY is not set in .env file")
+# Debug: Check if SECRET_KEY is loaded correctly
+print('SECRET_KEY:', app.config.get('SECRET_KEY'))
+print('SECRET_KEY length:', len(app.config.get('SECRET_KEY', '')))
 
-try:
-    cipher_suite = Fernet(secret_key)
-except Exception as e:
-    raise ValueError(f"Invalid SECRET_KEY: {str(e)}")
+# Create cipher suite
+cipher_suite = Fernet(app.config['SECRET_KEY'])
+print('Cipher suite created successfully')
 
+# Import routes
 from app import routes

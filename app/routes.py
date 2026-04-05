@@ -15,26 +15,8 @@ def index():
 
 @app.route('/add_password', methods=['GET', 'POST'])
 def add_password():
-
-# This code block is handling the addition of a new password to the database.
     if request.method == 'POST':
-        name = request.form['name']
-        username = request.form['username']
-        password = request.form['password']
-
-        # The line `encrypted_password = cipher_suite.encrypt(password.encode()).decode()` is encrypting the
-        # password using a cipher suite.
-        encrypted_password = cipher_suite.encrypt(password.encode()).decode()
-
-        # The code is creating a new instance of the `Password` model with the provided `name`, `username`,
-        # and `encrypted_password` values.
-        new_password = Password(name=name, username=username, encrypted_password=encrypted_password)
-        db.session.add(new_password)
-        db.session.commit()
-
-        # This code is handling the addition of a new password to the database.
-        flash('Password added successfully!', 'success')
-        return redirect(url_for('index'))
+        return 'POST request received successfully!'
     return render_template('add_password.html')
 
 
