@@ -63,7 +63,7 @@ SECRET_KEY="YOUR_SECRET_KEY_HERE"
 python run.py
 ```
 
-Open your browser and go to `http://localhost:5000/`.
+Open your browser and go to `http://localhost:8080/`.
 
 ## Usage
 

@@ -70,7 +70,7 @@ or `python3 run.py` to start the Flask development server.
 
 # Usage
 
-To use **Password Manager**, open a command line interface or terminal and navigate to the root folder of the project. Run `python run.py` or `python3 run.py` to start the Flask development server. Then open a browser and go to `http://localhost:5000/` to access the application.
+To use **Password Manager**, open a command line interface or terminal and navigate to the root folder of the project. Run `python run.py` or `python3 run.py` to start the Flask development server. Then open a browser and go to `http://localhost:8080/` to access the application.
 
 ## Functions
 
