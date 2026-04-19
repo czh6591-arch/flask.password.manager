@@ -90,6 +90,35 @@ The SECRET_KEY key is essential for decrypting passwords.
 If the key is lost or changed, all previously saved passwords will be inaccessible.
 For additional security, delete the key from the .env file after use and store it in a safe location.
 
+## Troubleshooting
+
+### Database Corruption Error
+
+If you encounter the following error:
+```
+sqlalchemy.exc.DatabaseError: (sqlite3.DatabaseError) database disk image is malformed
+```
+
+This indicates the SQLite database file (`app/passwords.db`) is corrupted. This can happen if:
+- The application was interrupted while writing to the database
+- File system issues
+- The database file was manually modified
+
+**Solution:**
+
+1. Delete the corrupted database file:
+   - Windows: Delete `app\passwords.db`
+   - macOS/Linux: Delete `app/passwords.db`
+
+2. Restart the application:
+   ```bash
+   python run.py
+   ```
+
+3. Flask will automatically create a new, empty database on startup.
+
+**⚠️ Warning:** Deleting the database file will permanently delete all stored passwords.
+
 ## Contributions
 
 Everyone is welcome to contribute to **Password Manager**. If you find any bugs or want to add new features, please fork this repository, make the necessary changes and submit a pull request.
