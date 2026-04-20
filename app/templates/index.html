@@ -37,10 +37,10 @@
               <a href="{{ url_for('edit_password_username', id=password.id) }}" class="dropdown-item" title="Edit Username">
                 <i class="fas fa-user-edit"></i> Edit Username
               </a>
-              <a href="{{ url_for('edit_password', id=password.id) }}" class="dropdown-item" title="Edit Password">
+              <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#passwordVerificationModal{{ password.id }}" title="Edit Password">
                 <i class="fas fa-key"></i> Edit Password
-              </a>
-              <button type="button" class="dropdown-item delete-button" data-bs-toggle="modal" data-bs-target="#confirmDelete{{ password.id }}" title="Delete">
+              </button>
+              <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#passwordVerificationModalDelete{{ password.id }}" title="Delete">
                 <i class="fas fa-trash"></i> Delete Password
               </button>
             </div>
@@ -57,7 +57,57 @@
   </div>
 </div>
 
-<!-- Delete Confirmation Modal -->
+<!-- Password Verification Modals for Edit -->
+{% for password in passwords %}
+<div class="modal fade" id="passwordVerificationModal{{ password.id }}" tabindex="-1" role="dialog" aria-labelledby="passwordVerificationModalLabel{{ password.id }}" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="passwordVerificationModalLabel{{ password.id }}">Verify Your Password</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="currentPassword{{ password.id }}">Current Password:</label>
+          <input type="password" class="form-control" id="currentPassword{{ password.id }}" required>
+          <div id="verificationError{{ password.id }}" class="text-danger mt-2" style="display: none;">Incorrect password</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="verifyPasswordBtn{{ password.id }}">Verify</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Password Verification Modals for Delete -->
+{% for password in passwords %}
+<div class="modal fade" id="passwordVerificationModalDelete{{ password.id }}" tabindex="-1" role="dialog" aria-labelledby="passwordVerificationModalDeleteLabel{{ password.id }}" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="passwordVerificationModalDeleteLabel{{ password.id }}">Verify Your Password</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="currentPasswordDelete{{ password.id }}">Current Password:</label>
+          <input type="password" class="form-control" id="currentPasswordDelete{{ password.id }}" required>
+          <div id="verificationErrorDelete{{ password.id }}" class="text-danger mt-2" style="display: none;">Incorrect password</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="verifyPasswordBtnDelete{{ password.id }}">Verify</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Delete Confirmation Modals -->
 {% for password in passwords %}
 <div class="modal fade" id="confirmDelete{{ password.id }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
   <div class="modal-dialog" role="document">
@@ -80,5 +130,68 @@
   </div>
 </div>
 {% endfor %}
+
+<script>
+  // Handle password verification for edit
+  {% for password in passwords %}
+  document.getElementById('verifyPasswordBtn{{ password.id }}').addEventListener('click', function() {
+    const currentPassword = document.getElementById('currentPassword{{ password.id }}').value;
+    
+    fetch(`/verify_password/{{ password.id }}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: `password=${encodeURIComponent(currentPassword)}`
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.valid) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('passwordVerificationModal{{ password.id }}'));
+        modal.hide();
+        // Redirect to edit page
+        window.location.href = `/edit_password/{{ password.id }}`;
+      } else {
+        document.getElementById('verificationError{{ password.id }}').style.display = 'block';
+        document.getElementById('currentPassword{{ password.id }}').value = '';
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      document.getElementById('verificationError{{ password.id }}').style.display = 'block';
+    });
+  });
+  
+  // Handle password verification for delete
+  document.getElementById('verifyPasswordBtnDelete{{ password.id }}').addEventListener('click', function() {
+    const currentPassword = document.getElementById('currentPasswordDelete{{ password.id }}').value;
+    
+    fetch(`/verify_password/{{ password.id }}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: `password=${encodeURIComponent(currentPassword)}`
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.valid) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('passwordVerificationModalDelete{{ password.id }}'));
+        modal.hide();
+        // Show delete confirmation modal
+        const deleteModal = new bootstrap.Modal(document.getElementById('confirmDelete{{ password.id }}'));
+        deleteModal.show();
+      } else {
+        document.getElementById('verificationErrorDelete{{ password.id }}').style.display = 'block';
+        document.getElementById('currentPasswordDelete{{ password.id }}').value = '';
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      document.getElementById('verificationErrorDelete{{ password.id }}').style.display = 'block';
+    });
+  });
+  {% endfor %}
+</script>
 
 {% endblock %}

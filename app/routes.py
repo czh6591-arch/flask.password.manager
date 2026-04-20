@@ -1,7 +1,28 @@
 # This line of code is importing various modules and objects from different files and packages.
-from flask import render_template, request, redirect, url_for, flash
+from flask import render_template, request, redirect, url_for, flash, jsonify
 from app import app, db, cipher_suite
 from app.models import Password
+import re
+
+def validate_password(password):
+    """
+    验证密码是否符合要求：
+    1. 长度不低于8位
+    2. 至少包含数字、小写字母、大写字母这三种里的至少两种
+    """
+    if len(password) < 8:
+        return False, "Password must be at least 8 characters long"
+    
+    has_digit = bool(re.search(r'\d', password))
+    has_lower = bool(re.search(r'[a-z]', password))
+    has_upper = bool(re.search(r'[A-Z]', password))
+    
+    char_types = sum([has_digit, has_lower, has_upper])
+    
+    if char_types < 2:
+        return False, "Password must contain at least two of the following: digits, lowercase letters, uppercase letters"
+    
+    return True, "Password is valid"
 
 # `@app.route('/')` is a decorator in Flask that associates the following function with the specified
 # URL route. In this case, it associates the `index()` function with the root URL ("/"). So when a
@@ -15,12 +36,23 @@ def index():
 
 @app.route('/add_password', methods=['GET', 'POST'])
 def add_password():
-
 # This code block is handling the addition of a new password to the database.
     if request.method == 'POST':
         name = request.form['name']
         username = request.form['user_id']
         password = request.form['password']
+        
+        # 验证密码
+        is_valid, message = validate_password(password)
+        if not is_valid:
+            flash(message, 'danger')
+            return render_template('add_password.html', name=name, username=username)
+        
+        # 检查service name是否已存在
+        existing_password = Password.query.filter_by(name=name).first()
+        if existing_password:
+            flash('Duplicated service name', 'danger')
+            return render_template('add_password.html', name=name, username=username)
 
         # The line `encrypted_password = cipher_suite.encrypt(password.encode()).decode()` is encrypting the
         # password using a cipher suite.
@@ -37,6 +69,20 @@ def add_password():
         return redirect(url_for('index'))
     return render_template('add_password.html')
 
+
+@app.route('/verify_password/<int:id>', methods=['POST'])
+def verify_password(id):
+    password = Password.query.get(id)
+    if not password:
+        return jsonify({'valid': False, 'message': 'Password not found'})
+    
+    input_password = request.form.get('password', '')
+    decrypted_password = cipher_suite.decrypt(password.encrypted_password.encode()).decode()
+    
+    if input_password == decrypted_password:
+        return jsonify({'valid': True})
+    else:
+        return jsonify({'valid': False, 'message': 'Incorrect password'})
 
 @app.route('/view_password/<int:id>')
 def view_password(id):
@@ -64,6 +110,19 @@ def edit_password(id):
             name = request.form['name']
             username = request.form['username']
             new_password = request.form['password']
+            
+            # 验证密码
+            is_valid, message = validate_password(new_password)
+            if not is_valid:
+                flash(message, 'danger')
+                return render_template('edit_password.html', password=password)
+            
+            # 检查新旧密码是否相同
+            decrypted_password = cipher_suite.decrypt(password.encrypted_password.encode()).decode()
+            if new_password == decrypted_password:
+                flash('New password cannot be the same as the current password', 'danger')
+                return render_template('edit_password.html', password=password)
+            
             encrypted_password = cipher_suite.encrypt(new_password.encode()).decode()
             password.name = name
             password.username = username
