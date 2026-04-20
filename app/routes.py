@@ -15,12 +15,31 @@ def index():
 
 @app.route('/add_password', methods=['GET', 'POST'])
 def add_password():
-
+    existing_names = [p.name for p in Password.query.all()]
+    
 # This code block is handling the addition of a new password to the database.
     if request.method == 'POST':
         name = request.form['name']
         username = request.form['user_id']
         password = request.form['password']
+        
+        # Check for duplicate service name
+        if name in existing_names:
+            flash('Duplicated service name', 'danger')
+            return render_template('add_password.html', existing_names=existing_names)
+        
+        # Validate password
+        if len(password) < 8:
+            flash('Password must be at least 8 characters long', 'danger')
+            return render_template('add_password.html', existing_names=existing_names)
+        
+        has_upper = any(c.isupper() for c in password)
+        has_lower = any(c.islower() for c in password)
+        has_digit = any(c.isdigit() for c in password)
+        
+        if sum([has_upper, has_lower, has_digit]) < 2:
+            flash('Password must contain at least two of the following: uppercase letters, lowercase letters, numbers', 'danger')
+            return render_template('add_password.html', existing_names=existing_names)
 
         # The line `encrypted_password = cipher_suite.encrypt(password.encode()).decode()` is encrypting the
         # password using a cipher suite.
@@ -35,7 +54,7 @@ def add_password():
         # This code is handling the addition of a new password to the database.
         flash('Password added successfully!', 'success')
         return redirect(url_for('index'))
-    return render_template('add_password.html')
+    return render_template('add_password.html', existing_names=existing_names)
 
 
 @app.route('/view_password/<int:id>')
@@ -58,12 +77,46 @@ def edit_password(id):
 # The code `password = Password.query.get(id)` is retrieving a password from the database based on the
 # provided `id` parameter.
     password = Password.query.get(id)
+    existing_names = [p.name for p in Password.query.all()]
+    
     if password:
+        old_password = cipher_suite.decrypt(password.encrypted_password.encode()).decode()
+        
         # This code block is handling the editing of a password in the database.
         if request.method == 'POST':
             name = request.form['name']
             username = request.form['username']
             new_password = request.form['password']
+            current_password = request.form['current_password']
+            
+            # Verify current password
+            if current_password != old_password:
+                flash('Incorrect password', 'danger')
+                return render_template('edit_password.html', password=password, existing_names=existing_names, old_password=old_password)
+            
+            # Check for duplicate service name (excluding current password)
+            if name in existing_names and name != password.name:
+                flash('Duplicated service name', 'danger')
+                return render_template('edit_password.html', password=password, existing_names=existing_names, old_password=old_password)
+            
+            # Check if new password is same as old password
+            if new_password == old_password:
+                flash('New password must be different from the old password', 'danger')
+                return render_template('edit_password.html', password=password, existing_names=existing_names, old_password=old_password)
+            
+            # Validate password
+            if len(new_password) < 8:
+                flash('Password must be at least 8 characters long', 'danger')
+                return render_template('edit_password.html', password=password, existing_names=existing_names, old_password=old_password)
+            
+            has_upper = any(c.isupper() for c in new_password)
+            has_lower = any(c.islower() for c in new_password)
+            has_digit = any(c.isdigit() for c in new_password)
+            
+            if sum([has_upper, has_lower, has_digit]) < 2:
+                flash('Password must contain at least two of the following: uppercase letters, lowercase letters, numbers', 'danger')
+                return render_template('edit_password.html', password=password, existing_names=existing_names, old_password=old_password)
+            
             encrypted_password = cipher_suite.encrypt(new_password.encode()).decode()
             password.name = name
             password.username = username
@@ -72,7 +125,8 @@ def edit_password(id):
             db.session.commit()
             flash('Password edited successfully!', 'success')
             return redirect(url_for('index'))
-        return render_template('edit_password.html', password=password)
+        
+        return render_template('edit_password.html', password=password, existing_names=existing_names, old_password=old_password)
     else:
         flash('Password not found', 'danger')
         return redirect(url_for('index'))
@@ -115,6 +169,14 @@ def delete_password(id):
     password = Password.query.get(id)
     if password:
         if request.form['confirm'] == 'yes':
+            current_password = request.form['current_password']
+            old_password = cipher_suite.decrypt(password.encrypted_password.encode()).decode()
+            
+            # Verify current password
+            if current_password != old_password:
+                flash('Incorrect password', 'danger')
+                return redirect(url_for('index'))
+            
             db.session.delete(password)
             db.session.commit()
             flash('Password deleted successfully!', 'success')
