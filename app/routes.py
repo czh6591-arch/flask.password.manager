@@ -1,7 +1,23 @@
 # This line of code is importing various modules and objects from different files and packages.
-from flask import render_template, request, redirect, url_for, flash
+from flask import render_template, request, redirect, url_for, flash, jsonify
 from app import app, db, cipher_suite
 from app.models import Password
+import re
+
+def validate_password(password):
+    if len(password) < 8:
+        return False, "Password must be at least 8 characters long"
+    
+    has_digit = bool(re.search(r'\d', password))
+    has_lower = bool(re.search(r'[a-z]', password))
+    has_upper = bool(re.search(r'[A-Z]', password))
+    
+    type_count = sum([has_digit, has_lower, has_upper])
+    
+    if type_count < 2:
+        return False, "Password must contain at least two of: digits, lowercase letters, uppercase letters"
+    
+    return True, "Valid"
 
 # `@app.route('/')` is a decorator in Flask that associates the following function with the specified
 # URL route. In this case, it associates the `index()` function with the root URL ("/"). So when a
@@ -13,6 +29,16 @@ def index():
     passwords = Password.query.all()
     return render_template('index.html', passwords=passwords)
 
+@app.route('/check_duplicate_name', methods=['POST'])
+def check_duplicate_name():
+    name = request.form.get('name', '')
+    exclude_id = request.form.get('exclude_id', type=int, default=None)
+    
+    existing = Password.query.filter_by(name=name).first()
+    if existing and (exclude_id is None or existing.id != exclude_id):
+        return jsonify({'duplicate': True})
+    return jsonify({'duplicate': False})
+
 @app.route('/add_password', methods=['GET', 'POST'])
 def add_password():
 
@@ -21,6 +47,16 @@ def add_password():
         name = request.form['name']
         username = request.form['user_id']
         password = request.form['password']
+
+        existing = Password.query.filter_by(name=name).first()
+        if existing:
+            flash('Duplicated service name', 'danger')
+            return render_template('add_password.html')
+
+        is_valid, msg = validate_password(password)
+        if not is_valid:
+            flash(msg, 'danger')
+            return render_template('add_password.html')
 
         # The line `encrypted_password = cipher_suite.encrypt(password.encode()).decode()` is encrypting the
         # password using a cipher suite.
@@ -53,6 +89,18 @@ def view_password(id):
         return redirect(url_for('index'))
 
 
+@app.route('/verify_password', methods=['POST'])
+def verify_password():
+    password_id = request.form.get('password_id', type=int)
+    input_password = request.form.get('current_password', '')
+    
+    password = Password.query.get(password_id)
+    if password:
+        decrypted = cipher_suite.decrypt(password.encrypted_password.encode()).decode()
+        if decrypted == input_password:
+            return jsonify({'valid': True})
+    return jsonify({'valid': False})
+
 @app.route('/edit_password/<int:id>', methods=['GET', 'POST'])
 def edit_password(id):
 # The code `password = Password.query.get(id)` is retrieving a password from the database based on the
@@ -64,6 +112,22 @@ def edit_password(id):
             name = request.form['name']
             username = request.form['username']
             new_password = request.form['password']
+            current_password = request.form.get('current_password', '')
+
+            decrypted = cipher_suite.decrypt(password.encrypted_password.encode()).decode()
+            if decrypted != current_password:
+                flash('Incorrect password', 'danger')
+                return render_template('edit_password.html', password=password)
+
+            if new_password == decrypted:
+                flash('New password cannot be the same as old password', 'danger')
+                return render_template('edit_password.html', password=password)
+
+            is_valid, msg = validate_password(new_password)
+            if not is_valid:
+                flash(msg, 'danger')
+                return render_template('edit_password.html', password=password)
+
             encrypted_password = cipher_suite.encrypt(new_password.encode()).decode()
             password.name = name
             password.username = username
@@ -115,6 +179,11 @@ def delete_password(id):
     password = Password.query.get(id)
     if password:
         if request.form['confirm'] == 'yes':
+            current_password = request.form.get('current_password', '')
+            decrypted = cipher_suite.decrypt(password.encrypted_password.encode()).decode()
+            if decrypted != current_password:
+                flash('Incorrect password', 'danger')
+                return redirect(url_for('index'))
             db.session.delete(password)
             db.session.commit()
             flash('Password deleted successfully!', 'success')
